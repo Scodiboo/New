@@ -133,6 +133,7 @@ import com.swp81x.nrsuite.ui.components.DeviceMemoryBanner
 import com.swp81x.nrsuite.ui.components.DeviceMemorySummaryRow
 import com.swp81x.nrsuite.ui.components.FirmwareUpdateInlineNotice
 import com.swp81x.nrsuite.core.usb.UsbSerialDevice
+import com.swp81x.nrsuite.core.usb.UsbWifiAdapterInfo
 import com.swp81x.nrsuite.ui.components.ModuleCard
 import com.swp81x.nrsuite.ui.components.ModuleCardSpec
 import com.swp81x.nrsuite.ui.components.NrCompactPrimaryButton
@@ -173,6 +174,8 @@ internal fun DeviceScreen(
     pendingPermissionRequests: Set<Int>,
     disconnectingFingerprints: Set<String>,
     usbManager: UsbManager,
+    wifiAdapters: List<UsbWifiAdapterInfo>,
+    onRequestWifiPermission: (UsbDevice) -> Unit,
     firmwareFlashDeviceState: FirmwareFlashDeviceState?,
     firmwareUpdate: FirmwareUpdateInfo?,
     firmwareReleases: List<ReleaseInfo>,
@@ -240,6 +243,73 @@ internal fun DeviceScreen(
                     text = "Refresh",
                     onClick = onRefresh,
                 )
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "USB Wi-Fi adapters",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (wifiAdapters.isEmpty()) {
+                        Text(
+                            text = "No recognized USB Wi-Fi adapter detected. Connect your adapter using OTG, then tap Refresh.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NrOnSurfaceVariant,
+                        )
+                    } else {
+                        wifiAdapters.forEach { adapter ->
+                            Text(
+                                text = adapter.name,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = adapter.chipset,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(
+                                text = "USB ID: %04X:%04X".format(
+                                    Locale.US,
+                                    adapter.vendorId,
+                                    adapter.productId,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NrOnSurfaceVariant,
+                            )
+                            if (adapter.hasPermission) {
+                                Text(
+                                    text = "USB permission granted",
+                                    color = LogColorSuccess,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            } else {
+                                NrQuietButton(
+                                    text = "Grant USB access",
+                                    onClick = {
+                                        onRequestWifiPermission(adapter.device)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "USB access does not install a chipset driver or enable monitor mode.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NrOnSurfaceVariant,
+                    )
+                }
             }
         }
 

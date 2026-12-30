@@ -390,6 +390,7 @@ internal fun DeviceModuleHostRoute(
     DeviceScreenRoute(
         viewModel = viewModel,
         usbManager = usbManager,
+        permissionActions = permissionActions,
         onConnectRequest = { device ->
             permissionActions.connectOrRequestPermission(device, pendingPermissionRequests)
         },

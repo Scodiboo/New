@@ -37,9 +37,16 @@ internal class UsbPermissionActions(
     var revision by mutableIntStateOf(0)
         private set
 
+    private val wifiPermissionDeviceIds = mutableSetOf<Int>()
+
     fun hasPermission(device: UsbDevice): Boolean = usbManager.hasPermission(device)
 
     fun onPermissionBroadcast(device: UsbDevice, granted: Boolean) {
+        if (wifiPermissionDeviceIds.remove(device.deviceId)) {
+            viewModel.clearPermissionRequest(device.deviceId)
+            revision++
+            return
+        }
         viewModel.clearPermissionRequest(device.deviceId)
         val reallyGranted = granted || usbManager.hasPermission(device)
         viewModel.onPermissionResult(device, reallyGranted)
@@ -59,6 +66,17 @@ internal class UsbPermissionActions(
     }
 
     fun requestPermission(device: UsbDevice) {
+        requestWithMarker(device) { viewModel.markPermissionRequested(it) }
+    }
+
+    fun requestWifiPermission(device: UsbDevice) {
+        if (usbManager.hasPermission(device)) {
+            wifiPermissionDeviceIds.remove(device.deviceId)
+            viewModel.clearPermissionRequest(device.deviceId)
+            revision++
+            return
+        }
+        wifiPermissionDeviceIds.add(device.deviceId)
         requestWithMarker(device) { viewModel.markPermissionRequested(it) }
     }
 
@@ -88,6 +106,9 @@ internal class UsbPermissionActions(
             repeat(40) {
                 delay(250)
                 if (usbManager.hasPermission(device)) {
+                    if (wifiPermissionDeviceIds.remove(device.deviceId)) {
+                        viewModel.clearPermissionRequest(device.deviceId)
+                    }
                     revision++
                     return@launch
                 }
